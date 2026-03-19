@@ -48,25 +48,51 @@ public class StopAndWaitARQ_Receiver {
                 char packetIndex = in.readChar();
                 boolean isLastPacket = in.readBoolean();
 
+                System.out.println("handle packet : " + (int)packetIndex + " packet length: " + packetLength);
+
                 // Read packet data
                 byte[] packetData = new byte[packetLength];
                 in.readFully(packetData);
                 BISYNCPacket packet = new BISYNCPacket(packetData, true);
 
+                System.out.println("after handle packet : " + (int)packetIndex);
+
+                boolean good = packet.isValid();
+                System.out.println("after isValid : " + (int)packetIndex );
                 // TODO: Task 2.b, Your code below
+                // Verify packet integrity using checksum
+                if (!good) {
+                    // Packet is corrupted, send NAK with the packet index
+                    System.out.println("Receiver: packet " + (int)packetIndex + " is corrupted, sending NAK");
+                    out.writeChar((char) NAK);
+                    out.writeChar(packetIndex);
+                    out.flush();
+                } else {
+                    // Packet is valid, store it and send ACK with next expected sequence number
+                    System.out.println("Receiver: packet " + (int)packetIndex + " is valid, sending ACK");
+                    ensureCapacity((int)totalPacketsReceived);
+                    receivedData.set(totalPacketsReceived, packet.getData());
+                    totalPacketsReceived = totalPacketsReceived + 1;
 
+                    // Send ACK with (packetIndex + 1) mod 256
+                    char nextSeqNum = (char) (((packetIndex & 0xFF) + 1) & 0xFF);
+                    out.writeChar((char) ACK);
+                    out.writeChar(nextSeqNum);
+                    out.flush();
 
-
-
-            } catch (IOException e) {
-                if (running) {
-                    System.err.println("Error handling client: " + e.getMessage());
+                    // If this is the last packet, finish receiving
+                    if (isLastPacket) {
+                        running = false;
+                    }
                 }
+            } catch (IOException e) {
+                System.out.println("Receiver IO error:" + e.getMessage());
             }
         }
 
-        // after receive all the packets, save them into the output file
+        System.out.println("receiver: finished receiving all packets, now saving into the file!");
         saveFile();
+        stop();
 
     }
 

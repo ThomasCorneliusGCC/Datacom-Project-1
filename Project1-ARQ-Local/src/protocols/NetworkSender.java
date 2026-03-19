@@ -79,6 +79,7 @@ public class NetworkSender {
             int bitInByte = bitPosition % 8;
             data[bytePosition] ^= (1 << bitInByte);
             ++numOfDamagedPackets;
+            System.out.println("packet index " + (int)packetIndex + " get damaged");
         }
 
         sendPacket(data, packetIndex, isLastPacket);
