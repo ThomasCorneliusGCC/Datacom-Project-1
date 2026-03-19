@@ -62,6 +62,8 @@ public class SelectiveAndRepeatARQ_Receiver {
         }
         ensureCapacity(N);
 
+        boolean lastPacketSent = false;
+
         while(running){
             try{
                 // Read packet metadata
@@ -81,13 +83,24 @@ public class SelectiveAndRepeatARQ_Receiver {
 
                 flags[packetIndex] = true;
                 receivedData.set(packetIndex, packet.getData());
+
+                if(isLastPacket) {
+                    lastPacketSent = true;
+                }
+
                 if(packetIndex == winBase){
                     // in order frame
                     while (winBase < N && flags[winBase]){
                         winBase++;
                     }
-                    out.writeChar(ACK);
-                    out.writeChar((packetIndex+1)%TOTAL_SEQ_NUM);
+                    if(!lastPacketSent) {
+                        out.writeChar(ACK);
+                        out.writeChar((packetIndex + 1) % TOTAL_SEQ_NUM);
+                    } else {
+                        out.writeChar(ACK);
+                        out.writeChar(N % TOTAL_SEQ_NUM);
+
+                    }
                     out.flush();
 
                 } else {
@@ -97,7 +110,7 @@ public class SelectiveAndRepeatARQ_Receiver {
                             if(!nak_packets.contains(i)) {
                                 out.writeChar(NAK);
                                 out.writeChar(i);
-                                System.out.println("NAK: "+ i);
+//                                System.out.println("NAK: "+ i);
                                 out.flush();
                                 nak_packets.add(i);
                             }
@@ -118,7 +131,7 @@ public class SelectiveAndRepeatARQ_Receiver {
 
             } catch (IOException e) {
                 if (running) {
-                    //System.err.println("Error handling client: " + e.getMessage());
+                    System.err.println("Error handling client: " + e.getMessage());
                 }
             }
         }
