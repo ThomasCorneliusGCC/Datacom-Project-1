@@ -127,12 +127,21 @@ public class BISYNCPacket {
     private int calculateChecksum() {
         // Calculate checksum on stuffed data
         long sum = 0;
+//        if (stuffedData.length == null){
+//            return false;
+//        }
 
         // Process data two bytes at a time
-        for (int i = 0; i < stuffedData.length - 1; i += 2) {
-            sum += (stuffedData[i] & 0xFF) << 8;
-            sum += stuffedData[i + 1] & 0xFF;
+        try{
+            for (int i = 0; i < stuffedData.length - 1; i += 2) {
+                sum += (stuffedData[i] & 0xFF) << 8;
+                sum += stuffedData[i + 1] & 0xFF;
+            }
+
+        }catch (NullPointerException e){
+            return -1;
         }
+
 
         // Handle last byte if data length is odd
         if (stuffedData.length % 2 != 0) {
@@ -162,6 +171,12 @@ public class BISYNCPacket {
 
     // generate a new BISYNCPacket from a new packet received by the receiver
     public boolean fromPacket(byte[] packet) {
+
+        if(packet == null){
+            System.out.println("Received null packet");
+            return false;
+        }
+
         // Verify minimum packet size
         if (packet.length < 6) { // 3 bytes header + at least 1 byte data + 3 bytes trailer
             throw new IllegalArgumentException("Packet too small");
@@ -170,6 +185,7 @@ public class BISYNCPacket {
         // Verify header
         if (packet[0] != SYN || packet[1] != SYN || packet[2] != STX) {
             // throw new IllegalArgumentException("Invalid header");
+            System.out.println("Invalid header");
             return false;
         }
         this.header = getHeader(packet);
@@ -177,6 +193,7 @@ public class BISYNCPacket {
         // Verify trailer
         if(packet[packet.length - 3] != ETX){
             // throw new IllegalArgumentException("Invalid trailer");
+            System.out.println("ETX not found in trailer");
             return false;
         }
         this.trailer = getTrailerAndSetChecksum(packet);
@@ -184,6 +201,11 @@ public class BISYNCPacket {
         // Extract stuffed data
         byte[] stuffedData = new byte[packet.length - 6];
         System.arraycopy(packet, 3, stuffedData, 0, packet.length - 6);
+        if(stuffedData != null) {
+            System.out.println("stuffedData length: " + stuffedData.length);
+        }else{
+            System.out.println("what? stuffedData is null");
+        }
         this.stuffedData = stuffedData;
 
         // Get original data
@@ -191,10 +213,12 @@ public class BISYNCPacket {
         this.originalData = unstuffedData;
 
         // Create new packet with unstuffed data
-        return isValid();
+        isValid = isValid();
+        return isValid;
     }
 
     public boolean isValid() {
-        return calculateChecksum() == checksum;
+         return calculateChecksum() == checksum;
+//        return isValid;
     }
 }
