@@ -41,9 +41,8 @@ public class SelectiveAndRepeatARQ_Sender {
         int i = 0;
         int lastACK = 0;
         int ackCount = 0;
-        System.out.println("N = " + N);
+//        System.out.println("N = " + N);
         while(!finished){
-            System.out.println("here");
             try {
                 // notice: use sender.sendPacketWithLost() to send out packet
                 // but, to resend the lost packet after receiving NAK,
@@ -59,27 +58,27 @@ public class SelectiveAndRepeatARQ_Sender {
                     } else {
                         sender.sendPacket(packets.get(i).getPacket(),(char)i, true);
                     }
-                    System.out.println("sending packet: " + i);
+//                    System.out.println("sending packet: " + i);
 
                     i++;
                 }
 
-                System.out.println("base: " + winBase);
+//                System.out.println("base: " + winBase);
                 response = sender.waitForResponse();
                 if (response[0] == ACK) {
                     if(lastACK > (int)response[1]){
                         ackCount += 256;
                     }
-                    System.out.println("ACK: " + (int) response[1] + " + " + (ackCount/MAX_SEQ_NUM)*TOTAL_SEQ_NUM);
+//                    System.out.println("ACK: " + (int) response[1] + " + " + (ackCount/MAX_SEQ_NUM)*TOTAL_SEQ_NUM);
 
                     winBase = (int)response[1]+((ackCount/MAX_SEQ_NUM)*TOTAL_SEQ_NUM);
                     lastACK = (int)response[1];
                 } else if (response[0] == NAK) {
-                    System.out.println("NAK: " + (int) response[1]);
+//                    System.out.println("NAK: " + (int) response[1]);
                     sender.sendPacket(packets.get(response[1]).getPacket(), response[1], false);
                 }
                 if(winBase >= N){
-                    System.out.println(winBase);
+//                    System.out.println(winBase);
                     finished = true;
                 }
 
